@@ -1,0 +1,19 @@
+.env
+vendor/
+composer.lock
+logs/*.log
+logs/rate_limit.json
+notificaciones/correos_guardados/*.html
+includes/google-credentials/
+.codebase-memory/
+frontend/node_modules/
+frontend/dist/
+
+# Herramientas de agentes/IA (no van al repo)
+.agents/
+.opencode/
+openspec/
+skills-lock.json
+
+# Documentos internos del negocio (credenciales, guias, imagenes)
+archivos/

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'>
+    <title>📋 NUEVA RESERVA - TEST-1763439988</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+        .info-box { background: white; padding: 20px; margin: 15px 0; border-left: 4px solid #dc3545; border-radius: 5px; }
+        .instructions { background: #fff3cd; border: 1px solid #ffeaa7; padding: 20px; margin: 20px 0; border-radius: 5px; }
+        .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
+        .copy-btn { background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin: 10px 0; }
+        .copy-btn:hover { background: #218838; }
+    </style>
+</head>
+<body>
+    <div class='header'>
+        <h1>📋 NUEVA RESERVA RECIBIDA</h1>
+        <p>Reserva: TEST-1763439988 - 17/11/2025 23:26</p>
+    </div>
+    
+    <div class='instructions'>
+        <h3>📋 INSTRUCCIONES PARA ENVIAR ESTE CORREO:</h3>
+        <ol>
+            <li><strong>Destinatario:</strong> sotorodriguez4140@gmail.com (TÚ)</li>
+            <li><strong>Asunto:</strong> Nueva Reserva - Pabón Company - TEST-1763439988</li>
+            <li><strong>Contenido:</strong> Copia el contenido azul de abajo</li>
+            <li><strong>Enviar:</strong> Usa Gmail, Outlook, o tu cliente de correo favorito</li>
+        </ol>
+        <button class='copy-btn' onclick='copiarContenido()'>📋 Copiar Contenido del Correo</button>
+    </div>
+    
+    <div class='content'>
+        <h2>📋 DETALLES DE LA NUEVA RESERVA:</h2>
+        <div class='info-box'>
+            <p><strong>🔢 Código de Reserva:</strong> TEST-1763439988</p>
+            <p><strong>👤 Cliente:</strong> Juan Pérez</p>
+            <p><strong>📞 Teléfono:</strong> +573001234567</p>
+            <p><strong>📧 Email:</strong> cliente@ejemplo.com</p>
+            <p><strong>🎨 Servicio:</strong> Tatuaje Personalizado</p>
+            <p><strong>📅 Fecha:</strong> Lunes, 24 de Noviembre de 2025</p>
+            <p><strong>⏰ Horario:</strong> 14:00 - 16:00</p>
+            <p><strong>⏱️ Duración:</strong> 120 minutos</p>
+            <p><strong>💰 Precio:</strong> $150.000</p><p><strong>📝 Notas del Cliente:</strong> Prueba del sistema de notificaciones</p></div>
+        
+        <hr>
+        <h3>📧 CONTENIDO DEL CORREO (Copia esto):</h3>
+        <div id='contenido-correo' style='background: #e3f2fd; padding: 20px; border-radius: 5px; border-left: 4px solid #2196f3;'>
+            <h2>📋 NUEVA RESERVA - Pabón Company</h2>
+            <p>Se ha realizado una nueva reserva en tu estudio:</p>
+            
+            <h3>👤 Información del Cliente:</h3>
+            <ul>
+                <li><strong>Nombre:</strong> Juan Pérez</li>
+                <li><strong>Teléfono:</strong> +573001234567</li>
+                <li><strong>Email:</strong> cliente@ejemplo.com</li>
+            </ul>
+            
+            <h3>📅 Detalles de la Reserva:</h3>
+            <ul>
+                <li><strong>Código:</strong> TEST-1763439988</li>
+                <li><strong>Servicio:</strong> Tatuaje Personalizado</li>
+                <li><strong>Fecha:</strong> Lunes, 24 de Noviembre de 2025</li>
+                <li><strong>Horario:</strong> 14:00 - 16:00</li>
+                <li><strong>Duración:</strong> 120 minutos</li>
+                <li><strong>Precio:</strong> $150.000</li>
+            </ul><h3>📝 Notas del Cliente:</h3><p>Prueba del sistema de notificaciones</p><p><br>---<br><strong>Pabón Company</strong><br>Sistema de Notificaciones</p>
+        </div>
+    </div>
+    
+    <div class='footer'>
+        <p><strong>Pabón Company</strong> - sotorodriguez4140@gmail.com</p>
+        <p>Este correo fue generado automáticamente el 17/11/2025 23:26</p>
+    </div>
+
+    <script>
+        function copiarContenido() {
+            const contenido = document.getElementById('contenido-correo').innerHTML;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = contenido;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+            alert('✅ Contenido del correo copiado al portapapeles!');
+        }
+    </script>
+</body>
+</html>
