@@ -18,6 +18,11 @@ if (file_exists(__DIR__ . '/guardar_correos_local.php')) {
     require_once __DIR__ . '/guardar_correos_local.php';
 }
 
+// Incluir mailer real con PHPMailer (si existe)
+if (file_exists(__DIR__ . '/../vendor/autoload.php') && file_exists(__DIR__ . '/../includes/mailer.php')) {
+    require_once __DIR__ . '/../includes/mailer.php';
+}
+
 /**
  * Registrar notificación en la base de datos
  */
@@ -42,25 +47,37 @@ function registrarNotificacion($reserva_id, $tipo, $estado, $mensaje = '') {
  */
 function enviarEmail($reserva) {
     try {
-        // Usar sistema local para guardar correos
+        $html = crearMensajeEmailHTML($reserva);
+        $texto = crearMensajeEmailTexto($reserva);
+        $asunto = "Confirmacion de Reserva - " . SITE_NAME;
+
+        // Intentar envio real con PHPMailer primero
+        if (function_exists('enviarCorreoReal') && !empty(SMTP_USER) && !empty(SMTP_PASS)) {
+            $enviado = enviarCorreoReal($reserva['correo'], $reserva['nombre_cliente'], $asunto, $html, $texto);
+            if ($enviado) {
+                registrarNotificacion($reserva['id'], 'email', 'enviado', 'Correo enviado via SMTP a ' . $reserva['correo']);
+                return true;
+            }
+        }
+
+        // Fallback: guardar localmente
         if (function_exists('procesarCorreoLocal')) {
             $archivos = procesarCorreoLocal($reserva);
             if ($archivos && is_array($archivos)) {
                 $mensajeArchivos = implode(', ', $archivos);
-                registrarNotificacion($reserva['id'], 'email', 'guardado', "Correos guardados: $mensajeArchivos - Ver en: notificaciones/ver_correos.php");
+                registrarNotificacion($reserva['id'], 'email', 'guardado', "Correos guardados: $mensajeArchivos");
                 registrarLog("Correos guardados localmente: $mensajeArchivos", 'INFO');
                 return true;
             }
         }
-        
-        // Fallback si no funciona el sistema local
-        registrarNotificacion($reserva['id'], 'email', 'pendiente', 'Correo pendiente - Sistema local no disponible');
-        registrarLog("Sistema local de correos no disponible", 'WARNING');
+
+        registrarNotificacion($reserva['id'], 'email', 'pendiente', 'Correo pendiente');
+        registrarLog("Sistema de correos no disponible", 'WARNING');
         return false;
-        
+
     } catch (Exception $e) {
         registrarNotificacion($reserva['id'], 'email', 'fallido', $e->getMessage());
-        registrarLog("Excepción al procesar correo: " . $e->getMessage(), 'ERROR');
+        registrarLog("Excepcion al procesar correo: " . $e->getMessage(), 'ERROR');
         return false;
     }
 }

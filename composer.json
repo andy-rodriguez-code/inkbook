@@ -1,0 +1,24 @@
+{
+    "name": "pabon/inkbook",
+    "description": "Sistema de Reservas para Estudio de Tatuajes",
+    "type": "project",
+    "authors": [
+        {
+            "name": "andy-rodriguez-code",
+            "email": "sotorodriguez4140@gmail.com"
+        }
+    ],
+    "require": {
+        "phpmailer/phpmailer": "^7.1",
+        "google/apiclient": "^2.19"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11"
+    },
+    "autoload": {
+        "files": [
+            "includes/funciones.php",
+            "includes/rate_limit.php"
+        ]
+    }
+}

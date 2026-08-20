@@ -3,9 +3,10 @@
 require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/funciones.php';
+require_once __DIR__ . '/../../includes/rate_limit.php';
 
 // Iniciar sesión
-session_start();
+require_once __DIR__ . '/../../includes/require_login.php';
 
 // Configurar cabeceras para JSON
 header('Content-Type: application/json');
@@ -18,6 +19,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Obtener datos del POST
+$client_ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+if (!checkRateLimit($client_ip, 10, 60)) {
+    http_response_code(429);
+    echo json_encode(['success' => false, 'message' => 'Demasiadas solicitudes. Espera unos segundos.']);
+    exit;
+}
+
 $input = json_decode(file_get_contents('php://input'), true);
 
 if (!$input) {
@@ -39,7 +47,6 @@ foreach ($camposRequeridos as $campo) {
 try {
     $db = getDB();
     
-    // Obtener información del servicio para calcular hora_fin
     $stmt = $db->prepare("SELECT duracion_minutos FROM servicios WHERE id = ? AND activo = 1");
     $stmt->execute([$input['servicio_id']]);
     $servicio = $stmt->fetch();
@@ -50,38 +57,23 @@ try {
         exit;
     }
     
-    // Calcular hora_fin
     $horaInicio = $input['hora_inicio'];
     $duracionMinutos = $servicio['duracion_minutos'];
     $horaFin = date('H:i', strtotime("$horaInicio + $duracionMinutos minutes"));
     
-    // Generar ID único para la reserva
-    $reservaId = uniqid('RES_');
+    $datos = [
+        'servicio_id' => $input['servicio_id'],
+        'nombre_cliente' => $input['cliente_nombre'],
+        'correo' => $input['cliente_email'] ?? '',
+        'telefono' => $input['cliente_telefono'] ?? '',
+        'fecha' => $input['fecha'],
+        'hora_inicio' => $horaInicio,
+        'hora_fin' => $horaFin,
+        'mensaje' => $input['notas'] ?? ''
+    ];
     
-    // Insertar reserva en la base de datos
-    $stmt = $db->prepare("
-        INSERT INTO reservas (
-            id, servicio_id, nombre_cliente, telefono, correo, 
-            fecha, hora_inicio, hora_fin, estado, estado_pago, mensaje
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', 'pendiente', ?)
-    ");
+    $reservaId = crearReserva($db, $datos);
     
-    $stmt->execute([
-        $reservaId,
-        $input['servicio_id'],
-        $input['cliente_nombre'],
-        $input['cliente_telefono'],
-        $input['cliente_email'],
-        $input['fecha'],
-        $horaInicio,
-        $horaFin,
-        $input['notas'] ?? ''
-    ]);
-    
-    // Registrar log
-    registrarLog("Reserva creada: $reservaId - Cliente: {$input['cliente_nombre']}", 'INFO');
-    
-    // Obtener datos completos de la reserva para la respuesta
     $stmt = $db->prepare("
         SELECT r.*, s.nombre as servicio_nombre, s.duracion_minutos
         FROM reservas r 
@@ -97,6 +89,10 @@ try {
         'reserva' => $reserva
     ]);
     
+} catch (RuntimeException $e) {
+    registrarLog("Conflicto al guardar reserva: " . $e->getMessage(), 'INFO');
+    http_response_code(409);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 } catch (PDOException $e) {
     registrarLog("Error al guardar reserva: " . $e->getMessage(), 'ERROR');
     http_response_code(500);

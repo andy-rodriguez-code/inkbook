@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/funciones.php';
 
 // Iniciar sesión
-session_start();
+require_once __DIR__ . '/../../includes/require_login.php';
 
 // Configurar cabeceras para JSON
 header('Content-Type: application/json');
@@ -42,22 +42,22 @@ try {
     foreach ($reservas as $reserva) {
         $eventos[] = [
             'id' => $reserva['id'],
-            'title' => $reserva['servicio_nombre'] . ' - ' . $reserva['nombre_cliente'],
+            'title' => htmlspecialchars($reserva['servicio_nombre']) . ' - ' . htmlspecialchars($reserva['nombre_cliente']),
             'start' => $reserva['fecha'] . 'T' . $reserva['hora_inicio'],
             'end' => $reserva['fecha'] . 'T' . $reserva['hora_fin'],
             'backgroundColor' => $reserva['estado'] === 'confirmada' ? '#10B981' : '#F59E0B',
             'borderColor' => $reserva['estado'] === 'confirmada' ? '#059669' : '#D97706',
             'extendedProps' => [
-                'servicio_nombre' => $reserva['servicio_nombre'],
-                'cliente_nombre' => $reserva['nombre_cliente'],
-                'cliente_telefono' => $reserva['telefono'],
-                'cliente_email' => $reserva['correo'],
+                'servicio_nombre' => htmlspecialchars($reserva['servicio_nombre']),
+                'cliente_nombre' => htmlspecialchars($reserva['nombre_cliente']),
+                'cliente_telefono' => htmlspecialchars($reserva['telefono']),
+                'cliente_email' => htmlspecialchars($reserva['correo']),
                 'hora_inicio' => $reserva['hora_inicio'],
                 'hora_fin' => $reserva['hora_fin'],
                 'duracion' => $reserva['duracion_minutos'],
                 'estado' => $reserva['estado'],
                 'estado_pago' => $reserva['estado_pago'],
-                'notas' => $reserva['notas']
+                'notas' => htmlspecialchars($reserva['notas'] ?? '')
             ]
         ];
     }

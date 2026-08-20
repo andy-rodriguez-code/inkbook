@@ -5,7 +5,7 @@ require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/funciones.php';
 
 // Iniciar sesión
-session_start();
+require_once __DIR__ . '/../../includes/require_login.php';
 
 // Configurar cabeceras para JSON
 header('Content-Type: application/json');
@@ -50,13 +50,13 @@ function getEvents($db) {
     $stmt = $db->query("
         SELECT 
             r.id,
-            r.cliente_nombre,
+            r.nombre_cliente,
             s.nombre as servicio_nombre,
             r.fecha,
             r.hora_inicio,
             r.hora_fin,
             r.estado,
-            r.notas,
+            r.mensaje,
             s.duracion_minutos as duracion
         FROM reservas r
         JOIN servicios s ON r.servicio_id = s.id
@@ -73,15 +73,15 @@ function getEvents($db) {
         
         $events[] = [
             'id' => $reserva['id'],
-            'title' => $reserva['cliente_nombre'] . ' - ' . $reserva['servicio_nombre'],
+            'title' => htmlspecialchars($reserva['nombre_cliente']) . ' - ' . htmlspecialchars($reserva['servicio_nombre']),
             'start' => $start,
             'end' => $end,
             'color' => getEventColor($reserva['estado']),
             'extendedProps' => [
-                'cliente_nombre' => $reserva['cliente_nombre'],
-                'servicio_nombre' => $reserva['servicio_nombre'],
+                'nombre_cliente' => htmlspecialchars($reserva['nombre_cliente']),
+                'servicio_nombre' => htmlspecialchars($reserva['servicio_nombre']),
                 'estado' => $reserva['estado'],
-                'notas' => $reserva['notas']
+                'mensaje' => htmlspecialchars($reserva['mensaje'] ?? '')
             ]
         ];
     }
@@ -181,7 +181,6 @@ function saveReservation($db) {
         return;
     }
     
-    // Validar campos requeridos
     $required = ['cliente_nombre', 'servicio_id', 'fecha', 'hora_inicio'];
     foreach ($required as $field) {
         if (empty($input[$field])) {
@@ -191,7 +190,6 @@ function saveReservation($db) {
     }
     
     try {
-        // Obtener información del servicio
         $stmt = $db->prepare("SELECT duracion_minutos FROM servicios WHERE id = ?");
         $stmt->execute([$input['servicio_id']]);
         $servicio = $stmt->fetch();
@@ -201,57 +199,22 @@ function saveReservation($db) {
             return;
         }
         
-        // Calcular hora de fin
         $hora_inicio = $input['hora_inicio'];
         $duracion = $servicio['duracion_minutos'];
         $hora_fin = date('H:i', strtotime("+$duracion minutes", strtotime($hora_inicio)));
         
-        // Verificar disponibilidad
-        $stmt = $db->prepare("
-            SELECT COUNT(*) as count 
-            FROM reservas 
-            WHERE fecha = ? 
-            AND estado != 'cancelada'
-            AND (
-                (hora_inicio < ? AND hora_fin > ?) OR
-                (hora_inicio < ? AND hora_fin > ?) OR
-                (hora_inicio >= ? AND hora_inicio < ?)
-            )
-        ");
-        $stmt->execute([
-            $input['fecha'],
-            $hora_fin, $input['hora_inicio'],
-            $input['hora_inicio'], $hora_fin,
-            $input['hora_inicio'], $hora_fin
-        ]);
-        $conflictos = $stmt->fetch()['count'];
+        $datos = [
+            'servicio_id' => $input['servicio_id'],
+            'nombre_cliente' => $input['cliente_nombre'],
+            'correo' => $input['cliente_email'] ?? '',
+            'telefono' => $input['cliente_telefono'] ?? '',
+            'fecha' => $input['fecha'],
+            'hora_inicio' => $hora_inicio,
+            'hora_fin' => $hora_fin,
+            'mensaje' => $input['notas'] ?? ''
+        ];
         
-        if ($conflictos > 0) {
-            echo json_encode(['success' => false, 'message' => 'El horario seleccionado no está disponible']);
-            return;
-        }
-        
-        // Insertar reserva
-        $stmt = $db->prepare("
-            INSERT INTO reservas (
-                cliente_nombre, cliente_email, cliente_telefono,
-                servicio_id, fecha, hora_inicio, hora_fin,
-                estado, estado_pago, notas, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'confirmada', 'pendiente', ?, NOW())
-        ");
-        
-        $stmt->execute([
-            $input['cliente_nombre'],
-            $input['cliente_email'] ?? '',
-            $input['cliente_telefono'] ?? '',
-            $input['servicio_id'],
-            $input['fecha'],
-            $hora_inicio,
-            $hora_fin,
-            $input['notas'] ?? ''
-        ]);
-        
-        $reserva_id = $db->lastInsertId();
+        $reserva_id = crearReserva($db, $datos);
         
         echo json_encode([
             'success' => true,
@@ -259,6 +222,8 @@ function saveReservation($db) {
             'reserva_id' => $reserva_id
         ]);
         
+    } catch (RuntimeException $e) {
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     } catch (PDOException $e) {
         registrarLog("Error al guardar reserva: " . $e->getMessage(), 'ERROR');
         echo json_encode(['success' => false, 'message' => 'Error al guardar la reserva']);

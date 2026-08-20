@@ -69,13 +69,6 @@ function calcularHoraFin($hora_inicio, $duracion_minutos) {
 }
 
 /**
- * Generar ID único para reserva
- */
-function generarIdReserva() {
-    return 'RES-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid()), 0, 6));
-}
-
-/**
  * Verificar si una fecha es válida
  */
 function esFechaValida($fecha) {
@@ -150,4 +143,129 @@ function minutosATexto($minutos) {
     
     return $horas == 1 ? "1 hora y $mins minutos" : "$horas horas y $mins minutos";
 }
+
+/**
+ * Obtener horarios de operacion normalizados [0..6 => ['apertura','cierre']]
+ * 0=Domingo, 6=Sabado. Dias sin registro = null (cerrado).
+ * Normaliza formatos heredados: strings 'Lunes'..'Domingo' y 1-7 a 0-6.
+ */
+function obtenerHorariosOperacion($db) {
+    $stmt = $db->query("SELECT dia_semana, hora_apertura, hora_cierre, activo FROM horarios");
+    $rows = $stmt->fetchAll();
+
+    $mapa_strings = [
+        'Domingo' => 0, 'Lunes' => 1, 'Martes' => 2, 'Miercoles' => 3,
+        'Jueves' => 4, 'Viernes' => 5, 'Sabado' => 6
+    ];
+
+    $horarios = array_fill(0, 7, null);
+
+    foreach ($rows as $row) {
+        $dia = $row['dia_semana'];
+        if (!is_numeric($dia) && isset($mapa_strings[$dia])) {
+            $dia = $mapa_strings[$dia];
+        } else {
+            $dia = (int)$dia;
+            if ($dia >= 1 && $dia <= 7) {
+                $dia = ($dia === 7) ? 0 : $dia;
+            }
+        }
+        if ($dia < 0 || $dia > 6) continue;
+
+        $horarios[$dia] = [
+            'apertura' => substr($row['hora_apertura'], 0, 5),
+            'cierre' => substr($row['hora_cierre'], 0, 5),
+            'activo' => (bool)$row['activo']
+        ];
+    }
+
+    return $horarios;
+}
+
+/**
+ * Verificar disponibilidad de un horario contra reservas existentes.
+ * Debe ejecutarse dentro de una transaccion con FOR UPDATE para prevenir race conditions.
+ */
+function verificarDisponibilidadReserva($db, $fecha, $hora_inicio, $hora_fin, $excluir_id = null) {
+    $sql = "SELECT COUNT(*) as count FROM reservas
+            WHERE fecha = ? AND estado != 'cancelada'
+            AND hora_inicio < ? AND hora_fin > ?";
+    $params = [$fecha, $hora_fin, $hora_inicio];
+
+    if ($excluir_id !== null) {
+        $sql .= " AND id != ?";
+        $params[] = $excluir_id;
+    }
+
+    $sql .= " FOR UPDATE";
+
+    $stmt = $db->prepare($sql);
+    $stmt->execute($params);
+    $result = $stmt->fetch();
+
+    return (int)$result['count'] === 0;
+}
+
+/**
+ * Crear reserva atomica con transaccion y validacion de disponibilidad.
+ * Lanza RuntimeException si el horario no esta disponible.
+ * Devuelve el ID autogenerado de la reserva.
+ */
+function crearReserva($db, $datos) {
+    $required = ['servicio_id', 'nombre_cliente', 'correo', 'telefono', 'fecha', 'hora_inicio', 'hora_fin'];
+    foreach ($required as $field) {
+        if (empty($datos[$field])) {
+            throw new RuntimeException("Campo requerido faltante: $field");
+        }
+    }
+
+    $fecha = $datos['fecha'];
+    $hora_inicio = $datos['hora_inicio'];
+    $hora_fin = $datos['hora_fin'];
+    $mensaje = $datos['mensaje'] ?? '';
+
+    $db->beginTransaction();
+
+    try {
+        $disponible = verificarDisponibilidadReserva($db, $fecha, $hora_inicio, $hora_fin);
+
+        if (!$disponible) {
+            $db->rollBack();
+            throw new RuntimeException('El horario seleccionado no esta disponible.');
+        }
+
+        $stmt = $db->prepare("
+            INSERT INTO reservas (
+                servicio_id, nombre_cliente, correo, telefono,
+                fecha, hora_inicio, hora_fin, estado, estado_pago, mensaje,
+                notificacion_correo_enviada, notificacion_whatsapp_enviada, evento_calendario_creado
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pendiente', 'pendiente', ?, 0, 0, 0)
+        ");
+
+        $stmt->execute([
+            $datos['servicio_id'],
+            $datos['nombre_cliente'],
+            $datos['correo'],
+            $datos['telefono'],
+            $fecha,
+            $hora_inicio,
+            $hora_fin,
+            $mensaje
+        ]);
+
+        $reserva_id = (int)$db->lastInsertId();
+        $db->commit();
+
+        registrarLog("Reserva creada: $reserva_id para {$datos['nombre_cliente']}", 'INFO');
+
+        return $reserva_id;
+
+    } catch (Exception $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
+}
+
 ?>

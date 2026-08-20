@@ -1,0 +1,23 @@
+RewriteEngine On
+
+# Forzar HTTPS en producción (cuando no es localhost)
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP_HOST} !^localhost [NC]
+RewriteCond %{HTTP_HOST} !^127\.0\.0\.1 [NC]
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+# La raiz siempre va al SPA React (ignora index.php viejo)
+RewriteRule ^$ frontend/dist/index.html [L]
+
+# API y archivos PHP — manejados por PHP
+RewriteCond %{REQUEST_URI} \.php$ [OR]
+RewriteCond %{REQUEST_URI} ^/api/ [OR]
+RewriteCond %{REQUEST_URI} ^/img/ [OR]
+RewriteCond %{REQUEST_URI} ^/admin/api/ [OR]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# SPA — redirigir todo lo demas al index.html de React
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ frontend/dist/index.html [L]

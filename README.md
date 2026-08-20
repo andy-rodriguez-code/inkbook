@@ -73,7 +73,8 @@ proyecto-tatuajes/
 │   └── horarios.php         # Configuración de horarios
 │
 ├── database/
-│   ├── schema.sql           # Estructura de la base de datos
+│   ├── schema.sql           # Estructura canonica de la base de datos
+│   ├── migracion_v2.sql     # Migracion idempotente para bases existentes
 │   └── datos_ejemplo.sql    # Datos de prueba
 │
 └── logs/
