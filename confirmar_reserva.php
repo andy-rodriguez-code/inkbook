@@ -139,7 +139,8 @@ try {
         'hora_inicio' => $hora_inicio,
         'hora_fin' => $hora_fin,
         'duracion' => $servicio['duracion'],
-        'precio' => $servicio['precio']
+        'precio' => $servicio['precio'],
+        'mensaje' => $notas
     ];
 
     try {

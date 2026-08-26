@@ -24,6 +24,8 @@ define('DB_CHARSET', getenv('DB_CHARSET') ?: 'utf8mb4');
 define('SITE_NAME', getenv('SITE_NAME') ?: 'Pabon Company');
 define('SITE_URL', getenv('SITE_URL') ?: 'http://localhost');
 define('ADMIN_EMAIL', getenv('ADMIN_EMAIL') ?: '');
+define('DIRECCION', getenv('DIRECCION') ?: '');
+define('TELEFONO', getenv('TELEFONO') ?: '');
 
 define('SESSION_LIFETIME', 3600);
 
@@ -42,6 +44,9 @@ define('GMAIL_CLIENT_SECRET', getenv('GMAIL_CLIENT_SECRET') ?: '');
 define('WHATSAPP_ENABLED', getenv('WHATSAPP_ENABLED') ? filter_var(getenv('WHATSAPP_ENABLED'), FILTER_VALIDATE_BOOLEAN) : false);
 define('WHATSAPP_API_KEY', getenv('WHATSAPP_API_KEY') ?: '');
 define('WHATSAPP_PHONE', getenv('WHATSAPP_PHONE') ?: '');
+define('WHATSAPP_INSTANCE_KEY', getenv('WHATSAPP_INSTANCE_KEY') ?: 'ANDYCODE');
+define('WHATSAPP_API_BASE_URL', getenv('WHATSAPP_API_BASE_URL') ?: 'https://evolution-api-1-mu1f.onrender.com');
+define('WHATSAPP_PHONE_PREFIX', getenv('WHATSAPP_PHONE_PREFIX') ?: '57');
 
 define('CALENDAR_ENABLED', getenv('CALENDAR_ENABLED') ? filter_var(getenv('CALENDAR_ENABLED'), FILTER_VALIDATE_BOOLEAN) : false);
 define('GOOGLE_CALENDAR_ID', getenv('GOOGLE_CALENDAR_ID') ?: '');

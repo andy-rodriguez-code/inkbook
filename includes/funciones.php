@@ -14,14 +14,14 @@ function sanitizar($dato) {
  * Validar email
  */
 function validarEmail($email) {
-    return filter_var($email, FILTER_VALIDATE_EMAIL);
+    return (bool) filter_var($email, FILTER_VALIDATE_EMAIL);
 }
 
 /**
  * Validar teléfono (formato básico)
  */
 function validarTelefono($telefono) {
-    return preg_match('/^[\d\s\+\-\(\)]+$/', $telefono);
+    return (bool) preg_match('/^[\d\s\+\-\(\)]+$/', $telefono);
 }
 
 /**

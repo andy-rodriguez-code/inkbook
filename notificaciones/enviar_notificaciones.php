@@ -42,8 +42,87 @@ function registrarNotificacion($reserva_id, $tipo, $estado, $mensaje = '') {
 }
 
 /**
+ * Crear mensaje de email HTML para el administrador (nueva reserva)
+ */
+function crearMensajeEmailAdminHTML($reserva) {
+    $notasHtml = '';
+    if (!empty($reserva['mensaje'])) {
+        $notasHtml = "<p><strong>📝 Notas del Cliente:</strong> " . htmlspecialchars($reserva['mensaje'], ENT_QUOTES, 'UTF-8') . "</p>";
+    }
+
+    return "
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+            .info-box { background: white; padding: 20px; margin: 15px 0; border-left: 4px solid #dc3545; border-radius: 5px; }
+            .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
+        </style>
+    </head>
+    <body>
+        <div class='container'>
+            <div class='header'>
+                <h1>📋 Nueva Reserva Recibida</h1>
+                <p>Se ha realizado una nueva reserva</p>
+            </div>
+            <div class='content'>
+                <div class='info-box'>
+                    <p><strong>🔢 Código:</strong> {$reserva['id']}</p>
+                    <p><strong>👤 Cliente:</strong> {$reserva['nombre_cliente']}</p>
+                    <p><strong>📞 Teléfono:</strong> {$reserva['telefono']}</p>
+                    <p><strong>📧 Email:</strong> {$reserva['correo']}</p>
+                    <p><strong>🎨 Servicio:</strong> {$reserva['servicio_nombre']}</p>
+                    <p><strong>📅 Fecha:</strong> " . formatearFecha($reserva['fecha']) . "</p>
+                    <p><strong>⏰ Horario:</strong> {$reserva['hora_inicio']} - {$reserva['hora_fin']}</p>
+                    <p><strong>⏱️ Duración:</strong> {$reserva['duracion']} minutos</p>
+                    <p><strong>💰 Precio:</strong> " . formatearPrecio($reserva['precio']) . "</p>
+                    {$notasHtml}
+                </div>
+            </div>
+            <div class='footer'>
+                <p>" . SITE_NAME . " - Sistema de Notificaciones</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    ";
+}
+
+/**
+ * Crear mensaje de email texto plano para el administrador (nueva reserva)
+ */
+function crearMensajeEmailAdminTexto($reserva) {
+    $texto = "
+NUEVA RESERVA - " . SITE_NAME . "
+
+Se ha realizado una nueva reserva:
+
+- Código: {$reserva['id']}
+- Cliente: {$reserva['nombre_cliente']}
+- Teléfono: {$reserva['telefono']}
+- Email: {$reserva['correo']}
+- Servicio: {$reserva['servicio_nombre']}
+- Fecha: " . formatearFecha($reserva['fecha']) . "
+- Horario: {$reserva['hora_inicio']} - {$reserva['hora_fin']}
+- Duración: {$reserva['duracion']} minutos
+- Precio: " . formatearPrecio($reserva['precio']) . "
+";
+    if (!empty($reserva['mensaje'])) {
+        $texto .= "- Notas: {$reserva['mensaje']}\n";
+    }
+
+    $texto .= "\n" . SITE_NAME . " - Sistema de Notificaciones\n";
+    return $texto;
+}
+
+/**
  * Enviar notificación por email (sistema local para XAMPP)
  * En XAMPP local, guarda los correos como archivos HTML para envío manual
+ * Devuelve true SOLO si el correo al cliente se envió por SMTP
  */
 function enviarEmail($reserva) {
     try {
@@ -56,18 +135,36 @@ function enviarEmail($reserva) {
             $enviado = enviarCorreoReal($reserva['correo'], $reserva['nombre_cliente'], $asunto, $html, $texto);
             if ($enviado) {
                 registrarNotificacion($reserva['id'], 'email', 'enviado', 'Correo enviado via SMTP a ' . $reserva['correo']);
+
+                // Envio best-effort al administrador (no afecta el resultado)
+                if (ADMIN_EMAIL !== '') {
+                    try {
+                        $asuntoAdmin = "Nueva Reserva - " . SITE_NAME;
+                        $htmlAdmin = crearMensajeEmailAdminHTML($reserva);
+                        $textoAdmin = crearMensajeEmailAdminTexto($reserva);
+                        $enviadoAdmin = enviarCorreoReal(ADMIN_EMAIL, SITE_NAME, $asuntoAdmin, $htmlAdmin, $textoAdmin);
+                        if (!$enviadoAdmin) {
+                            registrarNotificacion($reserva['id'], 'email', 'fallido', 'Admin: No se pudo enviar correo al administrador');
+                            registrarLog("Correo al administrador no enviado para reserva {$reserva['id']}", 'WARNING');
+                        }
+                    } catch (Exception $e) {
+                        registrarNotificacion($reserva['id'], 'email', 'fallido', 'Admin: ' . $e->getMessage());
+                        registrarLog("Error al enviar correo al administrador: " . $e->getMessage(), 'ERROR');
+                    }
+                }
+
                 return true;
             }
         }
 
-        // Fallback: guardar localmente
+        // Fallback: guardar localmente (no cuenta como enviado)
         if (function_exists('procesarCorreoLocal')) {
             $archivos = procesarCorreoLocal($reserva);
             if ($archivos && is_array($archivos)) {
                 $mensajeArchivos = implode(', ', $archivos);
                 registrarNotificacion($reserva['id'], 'email', 'guardado', "Correos guardados: $mensajeArchivos");
                 registrarLog("Correos guardados localmente: $mensajeArchivos", 'INFO');
-                return true;
+                return false;
             }
         }
 
@@ -86,6 +183,14 @@ function enviarEmail($reserva) {
  * Crear mensaje de email en HTML
  */
 function crearMensajeEmailHTML($reserva) {
+    $contacto = '';
+    if (DIRECCION !== '') {
+        $contacto .= "<p><strong>📍 Dirección:</strong> " . htmlspecialchars(DIRECCION, ENT_QUOTES, 'UTF-8') . "</p>";
+    }
+    if (TELEFONO !== '') {
+        $contacto .= "<p><strong>📞 Teléfono:</strong> " . htmlspecialchars(TELEFONO, ENT_QUOTES, 'UTF-8') . "</p>";
+    }
+
     return "
     <!DOCTYPE html>
     <html>
@@ -121,8 +226,7 @@ function crearMensajeEmailHTML($reserva) {
                 
                 <p>Te esperamos en nuestro estudio. Si necesitas cancelar o reprogramar, por favor contáctanos.</p>
                 
-                <p><strong>📍 Dirección:</strong> [Tu dirección aquí]</p>
-                <p><strong>📞 Teléfono:</strong> [Tu teléfono aquí]</p>
+                {$contacto}
             </div>
             <div class='footer'>
                 <p>" . SITE_NAME . " - " . ADMIN_EMAIL . "</p>
@@ -138,6 +242,14 @@ function crearMensajeEmailHTML($reserva) {
  * Crear mensaje de email en texto plano
  */
 function crearMensajeEmailTexto($reserva) {
+    $contactoTexto = '';
+    if (DIRECCION !== '') {
+        $contactoTexto .= "Dirección: " . DIRECCION . "\n";
+    }
+    if (TELEFONO !== '') {
+        $contactoTexto .= "Teléfono: " . TELEFONO . "\n";
+    }
+
     return "
 RESERVA CONFIRMADA - " . SITE_NAME . "
 
@@ -155,15 +267,52 @@ DETALLES:
 
 Te esperamos en nuestro estudio. Si necesitas cancelar o reprogramar, por favor contáctanos.
 
-Dirección: [Tu dirección aquí]
-Teléfono: [Tu teléfono aquí]
-
+" . $contactoTexto . "
 " . SITE_NAME . " - " . ADMIN_EMAIL . "
 ";
 }
 
 /**
+ * Enviar un mensaje de texto por WhatsApp via Evolution API
+ * Devuelve array con http_code, response y error
+ */
+function enviarMensajeWhatsApp($numero, $texto) {
+    $config = include __DIR__ . '/configuracion_andycode.php';
+    $url = $config['api_base'] . "/message/sendText/" . $config['instance_key'];
+    $data = [
+        "number" => $numero,
+        "text" => $texto
+    ];
+
+    $curl = curl_init();
+    curl_setopt_array($curl, [
+        CURLOPT_URL => $url,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => [
+            "apikey: " . $config['token'],
+            "Content-Type: application/json"
+        ],
+        CURLOPT_POSTFIELDS => json_encode($data),
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_SSL_VERIFYPEER => true
+    ]);
+
+    $response = curl_exec($curl);
+    $http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $error = curl_error($curl);
+    curl_close($curl);
+
+    return [
+        'http_code' => $http_code,
+        'response' => $response,
+        'error' => $error
+    ];
+}
+
+/**
  * Enviar notificación por WhatsApp usando Evolution API (Instancia ANDYCODE)
+ * Envia confirmación al cliente y notificación al administrador
  */
 function enviarWhatsApp($reserva) {
     try {
@@ -177,12 +326,12 @@ function enviarWhatsApp($reserva) {
         
         // Cargar configuración de ANDYCODE
         $config = include __DIR__ . '/configuracion_andycode.php';
-        $instanceKey = $config['instance_key'];
-        $token = $config['token'];
-        $apiBase = $config['api_base'];
         
-        // Preparar número de teléfono (formato internacional sin +)
+        // Preparar número de teléfono del cliente (formato internacional con prefijo)
         $telefono = preg_replace('/[^0-9]/', '', $reserva['telefono']);
+        if (WHATSAPP_PHONE_PREFIX !== '' && strpos($telefono, WHATSAPP_PHONE_PREFIX) !== 0) {
+            $telefono = WHATSAPP_PHONE_PREFIX . $telefono;
+        }
         
         // Crear mensaje para el cliente
         $mensajeCliente = "🎨 *Reserva Confirmada - " . SITE_NAME . "*\n\n";
@@ -212,40 +361,25 @@ function enviarWhatsApp($reserva) {
         }
         $mensajeAdmin .= "¡Nueva cita agendada! 🎉";
         
-        // Solo enviar mensaje al administrador (tu número) - más confiable
-        $urlAdmin = $apiBase . "/message/sendText/" . $instanceKey;
-        $dataAdmin = [
-            "number" => $config['numero_prueba'], // Tu número para recibir notificaciones
-            "text" => $mensajeAdmin
-        ];
+        // Enviar al administrador
+        $resultadoAdmin = enviarMensajeWhatsApp($config['numero_admin'], $mensajeAdmin);
+        if (!empty($resultadoAdmin['error'])) {
+            throw new Exception("Error cURL admin: " . $resultadoAdmin['error']);
+        }
+        $adminOk = ($resultadoAdmin['http_code'] >= 200 && $resultadoAdmin['http_code'] < 300);
         
-        $curlAdmin = curl_init();
-        curl_setopt_array($curlAdmin, [
-            CURLOPT_URL => $urlAdmin,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => [
-                "apikey: " . $token,
-                "Content-Type: application/json"
-            ],
-            CURLOPT_POSTFIELDS => json_encode($dataAdmin),
-            CURLOPT_TIMEOUT => 15, // Reducir timeout a 15 segundos
-            CURLOPT_SSL_VERIFYPEER => false
-        ]);
+        // Enviar al cliente (best-effort, no afecta el resultado global)
+        $resultadoCliente = enviarMensajeWhatsApp($telefono, $mensajeCliente);
+        $clienteOk = (empty($resultadoCliente['error']) && $resultadoCliente['http_code'] >= 200 && $resultadoCliente['http_code'] < 300);
         
-        $responseAdmin = curl_exec($curlAdmin);
-        $http_code_admin = curl_getinfo($curlAdmin, CURLINFO_HTTP_CODE);
-        
-        if (curl_error($curlAdmin)) {
-            $errorAdmin = "Error cURL admin: " . curl_error($curlAdmin);
-            curl_close($curlAdmin);
-            throw new Exception($errorAdmin);
+        if (!$clienteOk && strpos($reserva['id'], 'TEST') === false) {
+            $detalle = !empty($resultadoCliente['error']) ? $resultadoCliente['error'] : "Código HTTP: " . $resultadoCliente['http_code'];
+            registrarNotificacion($reserva['id'], 'whatsapp', 'fallido', "Cliente: $detalle");
+            registrarLog("WhatsApp al cliente falló para reserva {$reserva['id']}: $detalle", 'WARNING');
         }
         
-        curl_close($curlAdmin);
-        
-        // Verificar resultado
-        if ($http_code_admin == 201) {
+        // Verificar resultado del admin
+        if ($adminOk) {
             // Solo registrar en base de datos si no es una prueba
             if (strpos($reserva['id'], 'TEST') === false) {
                 registrarNotificacion($reserva['id'], 'whatsapp', 'enviado', "WhatsApp enviado a administrador");
@@ -253,7 +387,7 @@ function enviarWhatsApp($reserva) {
             registrarLog("Notificación WhatsApp enviada exitosamente para reserva {$reserva['id']}", 'INFO');
             return true;
         } else {
-            throw new Exception("Código HTTP: $http_code_admin");
+            throw new Exception("Código HTTP admin: " . $resultadoAdmin['http_code']);
         }
         
     } catch (Exception $e) {

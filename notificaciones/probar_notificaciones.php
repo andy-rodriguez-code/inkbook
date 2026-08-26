@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/require_login.php';
 require_once __DIR__ . '/enviar_notificaciones.php';
 
 // Datos de prueba

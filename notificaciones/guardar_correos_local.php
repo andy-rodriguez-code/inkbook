@@ -37,8 +37,7 @@ function guardarCorreoLocal($reserva) {
         file_put_contents($rutaArchivoCliente, $contenidoCorreoCliente);
         $archivosGuardados[] = $nombreArchivoCliente;
         
-        // Registrar en base de datos
-        registrarNotificacion($reserva['id'], 'email', 'guardado', "Correos guardados: " . implode(', ', $archivosGuardados));
+        // El registro en la tabla notificaciones lo hace enviarEmail() para evitar duplicados
         registrarLog("Correos guardados localmente: " . implode(', ', $archivosGuardados), 'INFO');
         
         return $archivosGuardados;
@@ -293,6 +292,9 @@ function listarCorreosGuardados() {
 
 // Interfaz web para ver correos guardados
 if (isset($_GET['ver_correos'])) {
+    // Requiere sesión de admin (no en la cabecera: este archivo lo incluye el flujo público de reserva)
+    require_once __DIR__ . '/../includes/require_login.php';
+
     $correos = listarCorreosGuardados();
     
     echo "<!DOCTYPE html>

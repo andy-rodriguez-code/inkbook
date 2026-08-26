@@ -1,6 +1,5 @@
 .env
 vendor/
-composer.lock
 logs/*.log
 logs/rate_limit.json
 notificaciones/correos_guardados/*.html

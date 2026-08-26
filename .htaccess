@@ -1,7 +1,9 @@
 RewriteEngine On
 
 # Forzar HTTPS en producción (cuando no es localhost)
+# X-Forwarded-Proto: si hay reverse proxy con SSL (EasyPanel/Caddy), NO redirigir (evita loop)
 RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
 RewriteCond %{HTTP_HOST} !^localhost [NC]
 RewriteCond %{HTTP_HOST} !^127\.0\.0\.1 [NC]
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
@@ -21,3 +23,17 @@ RewriteRule ^ - [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ frontend/dist/index.html [L]
+
+# ---- Bloquear archivos y carpetas sensibles ----
+<FilesMatch "^(\.env|composer\.(json|lock)|phpunit\.xml|package(-lock)?\.json|Dockerfile.*|docker-compose\.yml)$">
+    Require all denied
+</FilesMatch>
+
+RewriteRule ^\.git - [F,L]
+RewriteRule ^database/ - [F,L]
+RewriteRule ^tests/ - [F,L]
+RewriteRule ^includes/ - [F,L]
+RewriteRule ^logs/ - [F,L]
+RewriteRule ^openspec/ - [F,L]
+RewriteRule ^archivos/ - [F,L]
+RewriteRule ^vendor/ - [F,L]

@@ -1,0 +1,27 @@
+# Nunca empaquetar secretos ni archivos locales en la imagen
+.env
+.env.example
+.git
+.github
+
+# Dependencias y builds locales (se regeneran en la imagen)
+vendor
+node_modules
+frontend/node_modules
+frontend/dist
+frontend/test-results
+
+# Archivos de runtime que viven en volúmenes
+logs
+notificaciones/correos_guardados
+includes/google-credentials
+
+# Docs, tests y herramientas
+tests
+openspec
+.agents
+.opencode
+archivos
+phpunit.xml
+*.md
+database/backup_*.sql

@@ -20,13 +20,7 @@ if (empty($_SESSION['admin_logged_in'])) {
         exit;
     }
 
-    $login_path = dirname($_SERVER['SCRIPT_NAME']) . '/login.php';
-    $login_path = str_replace('\\', '/', $login_path);
-
-    if (strpos($_SERVER['SCRIPT_NAME'], '/admin/api/') === false) {
-        $login_path = str_replace('/admin/api', '/admin', $login_path);
-    }
-
-    header('Location: login.php');
+    $login_url = defined('SITE_URL') && SITE_URL !== '' ? rtrim(SITE_URL, '/') . '/admin/login.php' : '/admin/login.php';
+    header('Location: ' . $login_url);
     exit;
 }
