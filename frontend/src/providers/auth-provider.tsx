@@ -28,10 +28,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await fetch('/admin/login.php', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Requested-With': 'fetch',
+      },
       body: formData.toString(),
     })
-    if (res.redirected || res.ok) {
+    if (res.redirected) {
       setIsAuthenticated(true)
       return true
     }

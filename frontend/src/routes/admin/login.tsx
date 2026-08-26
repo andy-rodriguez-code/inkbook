@@ -8,7 +8,7 @@ import { useAuth } from '@/providers/auth-provider'
 
 export const adminLoginRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/admin/login',
+  path: '/pbt-login',
   component: AdminLogin,
 })
 

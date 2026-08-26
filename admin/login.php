@@ -6,6 +6,13 @@ require_once __DIR__ . '/../includes/csrf.php';
 
 session_start();
 
+// El formulario visual ahora es el SPA de React (/pbt-login).
+// Este archivo queda solo como endpoint de autenticación (POST).
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: /pbt-login');
+    exit;
+}
+
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38,6 +45,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $error = 'Credenciales incorrectas';
     registrarLog('Intento de login fallido: ' . $email, 'WARNING');
+
+    // Si el POST viene del SPA (fetch), responder JSON con 401
+    // (devolver 200 con HTML haria que el cliente crea que el login tuvo exito)
+    $esFetch = (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch')
+        || (strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false);
+
+    if ($esFetch) {
+        http_response_code(401);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'message' => 'Credenciales incorrectas']);
+        exit;
+    }
 }
 ?>
 <!DOCTYPE html>

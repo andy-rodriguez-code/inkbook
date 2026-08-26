@@ -19,10 +19,10 @@ export const adminRoute = createRoute({
   beforeLoad: async () => {
     try {
       const res = await fetch('/admin/api/obtener_reservas.php', { credentials: 'include' })
-      if (!res.ok) throw redirect({ to: '/admin/login' })
+      if (!res.ok) throw redirect({ to: '/pbt-login' })
     } catch (e) {
       if (e instanceof Error && e.message.includes('redirect')) throw e
-      throw redirect({ to: '/admin/login' })
+      throw redirect({ to: '/pbt-login' })
     }
   },
   component: AdminLayout,
