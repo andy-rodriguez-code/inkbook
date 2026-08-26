@@ -30,8 +30,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # mod_rewrite para el .htaccess (routing SPA + HTTPS + bloqueo de archivos sensibles)
+# ServerName: silencia el warning AH00558 de Apache en contenedores
 RUN a2enmod rewrite \
-    && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf
+    && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf \
+    && echo "ServerName localhost" >> /etc/apache2/apache2.conf
 
 # Copiar el código de la app (respeta .dockerignore)
 COPY . /var/www/html/
