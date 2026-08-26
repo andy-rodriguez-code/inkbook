@@ -311,6 +311,7 @@ La app envía por HTTPS con SSL verificado (extensión `curl` ya está en la ima
 | Síntoma | Causa probable | Solución |
 |---|---|---|
 | Build falla: `zip extension and unzip/7z commands are both missing` | Dockerfile viejo (sin `unzip` ni ext `zip`) | Verificá que el repo tiene el `Dockerfile` actualizado (paso 1) y redeployá |
+| Pantalla en blanco y en consola `MIME type of text/html` en el module script | Apache no encuentra `/assets/*` del build y sirve `index.html` | El `.htaccess` ya mapea `/assets/` → `frontend/dist/assets/`; si persiste, verificá que el deploy tiene el `.htaccess` actual |
 | Loop infinito de redirección al entrar | `.htaccess` viejo sin condición `X-Forwarded-Proto` | Verificá que el repo tiene el `.htaccess` actualizado (paso 1) y redeployá |
 | 404 en `/reservar/1` pero la raíz carga | Apache con `AllowOverride None` (Dockerfile viejo) | Deploy con el `Dockerfile` actual (paso 1) |
 | "Connection refused" / error de BD | `DB_HOST` mal (no es `localhost` en Docker) | `DB_HOST=mysql` (nombre del servicio de BD, mismo proyecto) |

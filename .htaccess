@@ -19,6 +19,9 @@ RewriteCond %{REQUEST_URI} ^/admin/api/ [OR]
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
+# Assets del build de Vite (el index.html los referencia como /assets/...)
+RewriteRule ^assets/(.+)$ frontend/dist/assets/$1 [L]
+
 # SPA — redirigir todo lo demas al index.html de React
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
