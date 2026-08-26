@@ -22,19 +22,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = async (email: string, password: string): Promise<boolean> => {
-    const formData = new URLSearchParams()
-    formData.append('email', email)
-    formData.append('password', password)
-    const res = await fetch('/admin/login.php', {
+    const res = await fetch('/admin/api/login.php', {
       method: 'POST',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'X-Requested-With': 'fetch',
-      },
-      body: formData.toString(),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
     })
-    if (res.redirected) {
+    if (res.ok) {
       setIsAuthenticated(true)
       return true
     }

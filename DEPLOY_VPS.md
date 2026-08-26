@@ -143,7 +143,7 @@ APP_DEBUG=false
 
 Reglas importantes:
 
-- **`SITE_URL` sin barra final** (el middleware de login construye `SITE_URL/admin/login.php`).
+- **`SITE_URL` sin barra final** (el middleware de login construye `SITE_URL/pbt-login`).
 - No hace falta `ADMIN_PASSWORD_HASH`: el login usa la tabla `usuarios` (paso 8). Dejalo solo si querés el fallback.
 - Los valores son strings planas; nada de comillas (en EasyPanel no se parsean como el `.env`).
 - Si más adelante cambiás una variable, hay que **redeployar** el servicio para que tome efecto.
@@ -220,7 +220,7 @@ mysql -h mysql -u inkbook -p'LA_PASSWORD' estudio_tatuajes -e "INSERT INTO usuar
 1. **Deploy verde**: en Deployments no hay errores de build.
 2. **Frontend**: `https://pabontattoo.com` carga el SPA de React.
 3. **Rutas SPA**: `https://pabontattoo.com/reservar/1` carga el formulario (si da 404 de Apache, revisá que el deploy use el `Dockerfile` actualizado — el viejo no habilita `AllowOverride`).
-4. **Admin**: `https://pabontattoo.com/admin/login.php` → login con el usuario del paso 8.3 → redirige a `/admin/dashboard`.
+4. **Admin**: `https://pabontattoo.com/pbt-login` → login con el usuario del paso 8.3 → entrás al panel `/admin/dashboard`.
 5. **BD**: desde el panel admin creá/ver servicios → persisten (conexión `DB_HOST=mysql` OK).
 6. **Reserva de prueba**: completá una reserva completa y revisá el log:
    - Terminal del servicio `app` → `tail -f /var/www/html/logs/sistema.log` → debe decir "Reserva creada exitosamente".

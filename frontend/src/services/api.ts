@@ -41,12 +41,3 @@ export function createReservation(data: Record<string, unknown>) {
     body: formData,
   })
 }
-
-export function loginAdmin(password: string) {
-  return fetch('/admin/login.php', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `password=${encodeURIComponent(password)}`,
-  })
-}

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { getServicios, getHorasDisponibles, getHorarios, createReservation, loginAdmin } from '@/services/api'
+import { getServicios, getHorasDisponibles, getHorarios, createReservation } from '@/services/api'
 import { toast } from 'sonner'
 
 export function useServicios() {
@@ -51,12 +51,5 @@ export function useCreateReservation() {
     mutationFn: (data: Record<string, unknown>) => createReservation(data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['servicios'] }),
     onError: () => toast.error('Error al crear la reserva. Intenta nuevamente.'),
-  })
-}
-
-export function useLogin() {
-  return useMutation({
-    mutationFn: (password: string) => loginAdmin(password),
-    onError: () => toast.error('Error al iniciar sesión. Verifica tu conexión.'),
   })
 }

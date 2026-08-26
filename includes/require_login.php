@@ -20,7 +20,7 @@ if (empty($_SESSION['admin_logged_in'])) {
         exit;
     }
 
-    $login_url = defined('SITE_URL') && SITE_URL !== '' ? rtrim(SITE_URL, '/') . '/admin/login.php' : '/admin/login.php';
+    $login_url = defined('SITE_URL') && SITE_URL !== '' ? rtrim(SITE_URL, '/') . '/pbt-login' : '/pbt-login';
     header('Location: ' . $login_url);
     exit;
 }
