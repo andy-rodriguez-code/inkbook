@@ -12,8 +12,11 @@ frontend/dist
 frontend/test-results
 
 # Archivos de runtime que viven en volúmenes
-logs
-notificaciones/correos_guardados
+# (se conservan los .htaccess de proteccion para que viajen a la imagen)
+logs/*
+!logs/.htaccess
+notificaciones/correos_guardados/*
+!notificaciones/correos_guardados/.htaccess
 includes/google-credentials
 
 # Docs, tests y herramientas

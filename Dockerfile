@@ -19,6 +19,7 @@ FROM php:8.2-apache
 
 # Extensiones PHP requeridas por la app + unzip para Composer
 # pdo_mysql: BD | curl: WhatsApp Evolution API | mbstring/xml: PHPMailer y Google API | zip: Composer
+# NOTA: no se hace apt purge/autoremove porque romperia las librerias runtime (ej. libzip5) de las extensiones
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libzip-dev \
         libxml2-dev \
@@ -26,8 +27,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libonig-dev \
         unzip \
     && docker-php-ext-install pdo_mysql curl mbstring zip xml \
-    && apt-get purge -y libzip-dev libxml2-dev libcurl4-openssl-dev libonig-dev \
-    && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
 # mod_rewrite para el .htaccess (routing SPA + HTTPS + bloqueo de archivos sensibles)
@@ -46,7 +45,10 @@ WORKDIR /var/www/html
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # Directorios escribibles en runtime (se montan como volúmenes en EasyPanel)
-RUN mkdir -p /var/www/html/includes/google-credentials \
+# mkdir -p: los crea aca porque .dockerignore los excluye del COPY
+RUN mkdir -p /var/www/html/logs \
+        /var/www/html/notificaciones/correos_guardados \
+        /var/www/html/includes/google-credentials \
     && chown -R www-data:www-data \
         /var/www/html/logs \
         /var/www/html/notificaciones/correos_guardados \
