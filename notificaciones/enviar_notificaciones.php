@@ -361,8 +361,17 @@ function enviarWhatsApp($reserva) {
         }
         $mensajeAdmin .= "¡Nueva cita agendada! 🎉";
         
+        // Preparar número del administrador (digitos + prefijo si falta)
+        $numeroAdmin = preg_replace('/[^0-9]/', '', (string)$config['numero_admin']);
+        if ($numeroAdmin === '') {
+            throw new Exception("WHATSAPP_PHONE vacio: no hay numero de administrador configurado");
+        }
+        if (WHATSAPP_PHONE_PREFIX !== '' && strpos($numeroAdmin, WHATSAPP_PHONE_PREFIX) !== 0) {
+            $numeroAdmin = WHATSAPP_PHONE_PREFIX . $numeroAdmin;
+        }
+
         // Enviar al administrador
-        $resultadoAdmin = enviarMensajeWhatsApp($config['numero_admin'], $mensajeAdmin);
+        $resultadoAdmin = enviarMensajeWhatsApp($numeroAdmin, $mensajeAdmin);
         if (!empty($resultadoAdmin['error'])) {
             throw new Exception("Error cURL admin: " . $resultadoAdmin['error']);
         }
@@ -374,6 +383,10 @@ function enviarWhatsApp($reserva) {
         
         if (!$clienteOk && strpos($reserva['id'], 'TEST') === false) {
             $detalle = !empty($resultadoCliente['error']) ? $resultadoCliente['error'] : "Código HTTP: " . $resultadoCliente['http_code'];
+            $respuestaApi = substr((string)($resultadoCliente['response'] ?? ''), 0, 300);
+            if ($respuestaApi !== '') {
+                $detalle .= " | API: $respuestaApi";
+            }
             registrarNotificacion($reserva['id'], 'whatsapp', 'fallido', "Cliente: $detalle");
             registrarLog("WhatsApp al cliente falló para reserva {$reserva['id']}: $detalle", 'WARNING');
         }
@@ -387,7 +400,12 @@ function enviarWhatsApp($reserva) {
             registrarLog("Notificación WhatsApp enviada exitosamente para reserva {$reserva['id']}", 'INFO');
             return true;
         } else {
-            throw new Exception("Código HTTP admin: " . $resultadoAdmin['http_code']);
+            $detalleAdmin = "Código HTTP admin: " . $resultadoAdmin['http_code'];
+            $respuestaApiAdmin = substr((string)($resultadoAdmin['response'] ?? ''), 0, 300);
+            if ($respuestaApiAdmin !== '') {
+                $detalleAdmin .= " | API: $respuestaApiAdmin";
+            }
+            throw new Exception($detalleAdmin);
         }
         
     } catch (Exception $e) {
